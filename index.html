@@ -152,7 +152,7 @@ label{font-weight:600;display:block}
 #raadf{display:flex;gap:8px}#raadf button{flex:none}
 #wieok{display:flex;gap:8px;flex-wrap:wrap}
 #chat{grid-area:chat;background:var(--papier);border-radius:14px;padding:12px;height:100%;min-height:200px;max-height:640px;overflow-y:auto;font-size:15px;overflow-wrap:anywhere}
-#chat p{margin:0 0 4px}#chat .ok{color:#256b1a;font-weight:800}#chat .near{color:#a24b00;font-weight:600}#chat .sys{color:#6b5545}#chat .stil{color:#1557c0}
+#chat p{margin:0 0 4px}#chat .ok{background:#d5f0c4;border-radius:8px;padding:3px 8px;font-weight:600}#chat b.raak{color:#157a26;font-weight:800}#chat .near{color:#a24b00;font-weight:600}#chat .sys{color:#6b5545}#chat .stil{color:#1557c0}
 @media(max-width:1000px){#spel{grid-template:"top top" auto "bord bord" auto "onder onder" auto "sp chat" auto/minmax(0,1fr) minmax(0,1.2fr)}#chat{height:260px}}
 @media(max-width:480px){#kl{grid-template-columns:repeat(6,minmax(0,1fr))}#kader{border-width:7px}#raadf{flex-wrap:wrap}#raadf input{flex:1 1 100%}#raadf button{flex:1}#over{gap:7px;padding:8px}#over button{padding:6px 12px}}
 </style>
@@ -249,9 +249,9 @@ const serverNet=code=>new Promise((ok,nee)=>{
   es.onerror=()=>{if(!tok){es.close();nee(new Error('vol'))}}});
 const klaarNet=(n,tekst)=>{net=n;$('net').textContent=tekst;$('maak').disabled=$('joinb').disabled=!n};
 (async()=>{
-  const geen='Online spelen lukt hier niet. Op één toestel spelen kan wel.';
+  const geen='Online spelen lukt hier niet. Je moet ingelogd zijn en uitgenodigd door de eigenaar van deze pagina. Op één toestel spelen kan wel.';
   try{
-    if(window.claude?.use){const r=await claude.use('room');return r?klaarNet(roomNet(r),'Online spelen is klaar. Medespelers openen deze pagina en typen jouw code.'):klaarNet(null,geen)}
+    if(window.claude?.use){const r=await claude.use('room');return r?klaarNet(roomNet(r),'Online spelen is klaar. Medespelers kunnen pas aansluiten als de eigenaar deze pagina met hen deelt als bijdrager.'):klaarNet(null,geen)}
     const a=await fetch('api/ping');if(a.ok&&(await a.text())==='krijtkot')return klaarNet(serverNet,'Online spelen is klaar. Deel de link of de code.');
   }catch{} klaarNet(null,geen)})();
 
@@ -265,7 +265,7 @@ function stuur(d){ if(S&&!S.local&&tx)tx.send(d) }
 const hallo=()=>tx?.send({t:'h',id:ME,name:$('naam').value.trim()||'Snack',av:mijnAv});
 function deel(){ if(!S)return; S.left=Math.max(0,H.end-Date.now()); const p=speler(ME); if(p&&tx)p.peer=tx.me(); stuur({t:'s',s:S}); toepas(S) }
 function zeg(k,text,name='',to=null){const m={t:'c',k,text,name,to};stuur(m);chat(m)}
-function chat(m){ if(m.to&&!m.to.includes(ME))return; const p=document.createElement('p');p.className=['ok','near','sys','stil','msg'].includes(m.k)?m.k:'msg'; if(m.name){const b=document.createElement('b');b.textContent=String(m.name).slice(0,16)+': ';p.append(b)} p.append(String(m.text).slice(0,160)); const c=$('chat');c.append(p);while(c.children.length>120)c.firstChild.remove();c.scrollTop=c.scrollHeight; if(m.k==='ok')piep(660,990)}
+function chat(m){ if(m.to&&!m.to.includes(ME))return; const p=document.createElement('p');p.className=['ok','near','sys','stil','msg'].includes(m.k)?m.k:'msg'; if(m.name){const b=document.createElement('b');b.textContent=String(m.name).slice(0,16)+(m.k==='ok'?' ':': ');if(m.k==='ok')b.className='raak';p.append(b)} p.append(String(m.text).slice(0,160)); const c=$('chat');c.append(p);while(c.children.length>120)c.firstChild.remove();c.scrollTop=c.scrollHeight; if(m.k==='ok')piep(660,990)}
 const nieuweSpeler=(id,name,avi)=>({id,name:String(name).slice(0,16)||'Snack',av:(avi|0)%8,score:0,gain:0,ok:false,saus:1,off:false,peer:null});
 const nieuwH=()=>({end:0,word:'',choices:[],used:new Set(),hints:[],mis:{},ban:new Set(),last:0});
 function nieuwSpel(code,local){S={code,host:ME,local,phase:'lobby',players:[],set:{time:80,rounds:3,hints:2,choose:3,theme:'Alles door elkaar'},round:0,queue:[],drawer:'',mask:'',word:'',n:0,left:0,ok:0};H=nieuwH()}
@@ -292,7 +292,7 @@ function juist(p){
   if(S.phase!=='draw'||p.ok||p.id===S.drawer)return; p.ok=true;S.ok++;
   let g=100+Math.round(200*Math.max(0,H.end-Date.now())/(S.set.time*1000))+(S.ok===1?50:0); if(p.saus===2)g*=2; p.gain=g;p.score+=g;
   const d=speler(S.drawer);if(d){d.gain+=60;d.score+=60}
-  zeg('ok',p.name+' heeft het!'+(p.saus===2?' Met dubbele saus.':'')); if(p.saus===2)p.saus=0;
+  zeg('ok','heeft het geraden!'+(p.saus===2?' Met dubbele saus.':''),p.name); if(p.saus===2)p.saus=0;
   if(aan().every(q=>q.ok||q.id===S.drawer))klaarBeurt();else deel()}
 function klaarBeurt(){ const d=speler(S.drawer); if(d&&S.ok&&S.phase==='draw'){const b=Math.round(100*krijtOver()/KRIJT);d.gain+=b;d.score+=b}
   S.phase='reveal';S.word=H.word;for(const p of S.players)if(p.saus===2)p.saus=0;H.end=Date.now()+(S.local?36e5:7000);if(H.word)zeg('sys','Het woord was: '+H.word);deel()}
@@ -333,7 +333,7 @@ function ontvang(peer,m,eigen){
   if(!eigen&&S&&S.players.length&&m.t!=='s'){const h=speler(S.host);if(h&&h.peer!==peer)return}
   if(m.t==='s'&&m.s&&Array.isArray(m.s.players)){ if(S?.players.length&&m.s.host!==S.host){const oud=speler(S.host),nw=m.s.players.find(p=>p.id===m.s.host);if((oud&&tx.peers.has(oud.peer)&&Date.now()-gezien<6000)||nw?.peer!==peer)return} else if(S?.players.length&&speler(S.host)?.peer!==peer&&tx.peers.has(speler(S.host)?.peer))return;
     if(m.s.host===ME)return; gezien=Date.now();
-    const ik=m.s.players.find(p=>p.id===ME); if(!ik||ik.off){if(gezien-(ontvang.h||0)>1500){ontvang.h=gezien;hallo()}if(!ik)return} toepas(m.s)}
+    const ik=m.s.players.find(p=>p.id===ME); if(!ik||ik.off){if(gezien-(ontvang.h||0)>1500){ontvang.h=gezien;hallo()}if(!ik)return} toepas(JSON.parse(JSON.stringify(m.s)))}
   else if(m.t==='c')chat(m);
   else if(m.t==='k'&&m.to===ME){stop();fout(m.vol?'Dit kot zit vol.':'Je bent uit het kot gezet.')}
   else if((m.t==='w'||m.t==='y')&&(m.to===ME||S?.local)){ if(m.t==='w'){if(keuzes.n!==m.n){keuzes=m.list.map(String);keuzes.n=m.n;toon()}}else if(mijnWoord!==m.word||mijnWoord.n!==m.n){mijnWoord=String(m.word);toon()}}
@@ -441,7 +441,7 @@ function naamOk(){const n=$('naam').value.trim();if(!n){fout('Vul eerst je naam 
 async function binnen(code,maak){ if(bezet||!naamOk())return;bezet=true;
   try{ tx=await net(code);const mijn=tx;mijn.onmsg=(p,m)=>{if(tx===mijn)ontvang(p,m)};
     if(maak){nieuwSpel(code,false);S.players.push(nieuweSpeler(ME,$('naam').value.trim(),mijnAv));leesInst();deel()}
-    else{ $('net').textContent='Aankloppen…';for(let i=0;i<6&&!S&&tx===mijn;i++){hallo();await new Promise(r=>setTimeout(r,900))} $('net').textContent=''; if(!S&&tx===mijn){tx.leave();tx=null;fout('Geen open kot gevonden met code '+code+'. Klopt de code?')} }
+    else{ $('net').textContent='Aankloppen…';for(let i=0;i<12&&!S&&tx===mijn;i++){hallo();await new Promise(r=>setTimeout(r,900))} $('net').textContent=''; if(!S&&tx===mijn){tx.leave();tx=null;fout('Geen open kot gevonden met code '+code+'. Klopt de code, en staat het kot nog open op het scherm van wie het opende?')} }
   }catch(e){tx=null;fout('Verbinden lukte niet. Probeer het nog eens.')} bezet=false}
 $('maak').onclick=()=>binnen(Array.from({length:4},()=>'ABCDEFGHJKMNPRSTUVWXYZ'[rnd(22)]).join(''),true);
 $('joinf').onsubmit=e=>{e.preventDefault();const c=$('incode').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(c)&&net)binnen(c,false);else fout('Een code heeft vier letters.')};
